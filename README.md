@@ -13,8 +13,8 @@ after the command ends, also when it fails.
 - Several arguments are one command, each passed on exactly as given. One quoted argument is a
   script: `time 'fs cat big.json | head'` times the whole pipe.
 - Fuel and peak memory cover plugin calls. Shell built-ins such as `echo` show none.
-- The command runs in a child shell without the caller's variables or functions, and its warnings come
-  out on stdout.
+- The command runs in a child shell without the caller's variables, functions or `> NAME` files, and
+  its warnings come out on stdout.
 - When the reader of its output leaves early, as in `time COMMAND | head`, `time` exits 141.
 
 The one capability, `time.run`, needs a broker and gateway that serve `dekopon:spawn@0.2.0`, which

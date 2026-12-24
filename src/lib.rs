@@ -38,8 +38,8 @@ Examples:
 
 `time a | b` times only `a`; quote the pipe to time all of it. Shell built-ins such as `echo` are
 not plugin calls, so they show no fuel or memory. The command starts in a fresh shell, without your
-variables or functions, and its warnings come out on stdout. It needs the grants it needs without
-`time`. `time` itself costs one more plugin call, which the line leaves out.";
+variables, functions or `> NAME` files, and its warnings come out on stdout. It needs the grants it
+needs without `time`. `time` itself costs one more plugin call, which the line leaves out.";
 
 #[derive(clap::Parser)]
 #[command(
@@ -70,14 +70,18 @@ impl Provider for TimeProvider {
 }
 
 /// One argument is a script already. Several are one command, quoted so the child shell reads back
-/// exactly these words.
+/// exactly these words. An attached file stays unquoted: the shell hands the file over only for a
+/// bare `chat-asset:N`, and quoted it is plain text.
 fn script(mut command: Vec<String>) -> String {
     if command.len() == 1 {
         return command.remove(0);
     }
     command
         .iter()
-        .map(|word| format!("'{}'", word.replace('\'', r"'\''")))
+        .map(|word| match word.strip_prefix("chat-asset:") {
+            Some(number) if number.bytes().all(|byte| byte.is_ascii_digit()) => word.clone(),
+            _ => format!("'{}'", word.replace('\'', r"'\''")),
+        })
         .collect::<Vec<_>>()
         .join(" ")
 }

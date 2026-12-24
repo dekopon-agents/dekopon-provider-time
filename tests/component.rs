@@ -159,13 +159,12 @@ fn several_arguments_reach_the_command_exactly_as_given() {
         String::from_utf8(output.expect("sh runs").stdout).expect("UTF-8")
     };
     assert_eq!(
-        script(&["printf", "%s\n", "a b", "it's"]),
-        r"'printf' '%s
-' 'a b' 'it'\''s'"
+        script(&["printf", r"%s\n", "a b", "it's"]),
+        r"'printf' '%s\n' 'a b' 'it'\''s'"
     );
     // A real shell reads the quoting back.
     assert_eq!(
-        shell(&script(&["printf", "%s\n", "a b", "it's"])),
+        shell(&script(&["printf", r"%s\n", "a b", "it's"])),
         "a b\nit's\n"
     );
     assert_eq!(
@@ -174,6 +173,22 @@ fn several_arguments_reach_the_command_exactly_as_given() {
         ])),
         "<><'><$HOME><`id`><a\\><\"><*><;><x\ny><é>"
     );
+}
+
+#[test]
+fn an_attached_file_stays_a_bare_word_so_the_shell_hands_it_over() {
+    assert_eq!(
+        script(&["heic", "--format", "auto", "chat-asset:3", "chat-asset:12"]),
+        "'heic' '--format' 'auto' chat-asset:3 chat-asset:12"
+    );
+    for text in [
+        "chat-asset:3;id",
+        "chat-asset:$n",
+        "chat-asset:3 4",
+        "--image=chat-asset:3",
+    ] {
+        assert_eq!(script(&["asset", text]), format!("'asset' '{text}'"));
+    }
 }
 
 #[test]
