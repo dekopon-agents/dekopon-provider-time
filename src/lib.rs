@@ -33,7 +33,7 @@ line goes to stderr, also when the command fails:
   peak  the most memory any one plugin call used
 
 Examples:
-  time rg foo                        one command, its arguments passed on as given
+  time rg foo .                      one command, its arguments passed on as given
   time 'fs cat big.json | head'      one quoted argument runs as a script
 
 `time a | b` times only `a`; quote the pipe to time all of it. Shell built-ins such as `echo` are
