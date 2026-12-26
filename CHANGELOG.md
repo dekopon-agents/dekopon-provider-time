@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-26
+
+- Give the first time help example a workspace path (#4)
+- Release from main, without a pull request (#3)
+
 ## [0.1.0] - 2026-12-25
 
 ### Added
