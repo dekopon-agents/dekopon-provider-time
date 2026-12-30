@@ -1,33 +1,80 @@
-# dekopon-provider-time
+# `time` for Dekopon
 
-A Dekopon provider. `dekopon-provider-time` runs a command and reports its wall time, fuel and peak memory.
+Lets a [Dekopon](https://github.com/dekopon-agents/dekopon) agent see what a command costs. `time` runs it
+and reports how long it took, its fuel and its peak memory.
 
 ```console
 $ time git clone --depth 1 OWNER/REPO r
 real 1.84s  fuel 1.28G  peak 41.2 MiB
 ```
 
-The command's stdin, output and exit status are what they are without `time`. The line goes to stderr
-after the command ends, also when it fails.
+## Install
 
-- Several arguments are one command, each passed on exactly as given. One quoted argument is a
-  script: `time 'fs cat big.json | head'` times the whole pipe.
-- Fuel and peak memory cover plugin calls. Shell built-ins such as `echo` show none.
-- The command runs in a child shell without the caller's variables, functions or `> NAME` files, and
-  its warnings come out on stdout.
-- When the reader of its output leaves early, as in `time COMMAND | head`, `time` exits 141.
+These steps add it to Dekopon's [starter](https://github.com/dekopon-agents/dekopon#try-it). Run them in the
+directory `render.py` made. The broker and gateway need `dekopon:spawn@0.2.0`, available since
+Dekopon 0.126.0.
 
-The one capability, `time.run`, needs a broker and gateway that serve `dekopon:spawn@0.2.0`, which
-Dekopon does since 0.126.0. It has no effect of its own: what the command may do is decided by the
-command's own grants.
+1. Download the plugin and check it.
 
-## Building and testing
+   ```sh
+   cd providers
+   base=https://github.com/dekopon-agents/dekopon-provider-time/releases/latest/download
+   curl -fsSLO "$base/time-provider.wasm"
+   curl -fsSLO "$base/time-provider.wasm.sha256"
+   shasum -a 256 -c time-provider.wasm.sha256
+   chmod 600 time-provider.wasm
+   cd ..
+   ```
 
-With [provider-workflows](https://github.com/dekopon-agents/provider-workflows) cloned next to this repository:
+2. In `broker.yaml`, add this under `providers:` alongside the probe
 
-```sh
-../provider-workflows/build.sh                     # writes time-provider.wasm
-DEKOPON_PROVIDER_COMPONENT=$PWD/time-provider.wasm cargo test --locked
-```
+   ```yaml
+     - providers/time-provider.wasm
+   ```
 
-Licensed under either of Apache-2.0 or MIT, at your option.
+   and this under the top-level `capabilities:`, with its indentation.
+
+   ```yaml
+     time:
+       constraints: {timeoutMs: 30000}
+       capabilities:
+         time.run: {}
+   ```
+
+3. Add this to `policies.cedar`. It lets `alice` use the command through the agent `starter`. It adds
+   nothing to what `alice` may run: the command inside still needs its own grant.
+
+   ```cedar
+   @id("starter-time")
+   permit(principal == Dekopon::Principal::"alice",
+          action == Dekopon::Action::"time.run",
+          resource == Dekopon::Provider::"time")
+   when { context has via && context.via == "dekopon-gatewayd"
+        && context has agent && context.agent == "starter" };
+   ```
+
+4. In `catalog.yaml`, replace “You can run one command” in `instructions` with
+   “You can run this command directly or time it with `time` (see `time --help`)”.
+
+5. Check the files.
+
+   ```sh
+   dekopon-brokerd check broker.yaml
+   ```
+
+   Start the broker and the gateway as the starter shows, then ask.
+
+   ```sh
+   dekopon-gatewayd fauxlack post --from alice --in dalice 'How long does `probe upper --text hello` take?'
+   ```
+
+For the starter, keep both Wasm paths under `providers:`. On a broker already using `providerSet`,
+[add `ghcr.io/dekopon-agents/provider-time` to that set by digest](https://dekopon-agents.github.io/providers/ship/#install).
+
+## Licence
+
+[MIT](LICENSE-MIT) or [Apache 2.0](LICENSE-APACHE), as you choose.
+
+Report a security hole
+[privately, in the main repository](https://github.com/dekopon-agents/dekopon/security/advisories/new),
+not in a public issue.
